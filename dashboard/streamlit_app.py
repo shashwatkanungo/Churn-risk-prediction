@@ -1,9 +1,20 @@
+import sys
+from pathlib import Path
+from threading import Thread
+
 import streamlit as st
 import requests
 import pandas as pd
 import matplotlib.pyplot as plt
 import matplotlib.patches as mpatches
+import uvicorn
 
+# Ensure the project root is on sys.path so `src.app` can be imported reliably.
+ROOT_DIR = Path(__file__).resolve().parents[1]
+if str(ROOT_DIR) not in sys.path:
+    sys.path.append(str(ROOT_DIR))
+
+from src import app as fastapi_app
 
 
 st.set_page_config(
@@ -12,6 +23,19 @@ st.set_page_config(
     layout="wide"
 )
 
+
+def run_api():
+    uvicorn.run(fastapi_app.app, host="0.0.0.0", port=8000, log_level="info")
+
+
+def start_api():
+    if "api_thread_started" not in st.session_state:
+        api_thread = Thread(target=run_api, daemon=True)
+        api_thread.start()
+        st.session_state["api_thread_started"] = True
+
+
+start_api()
 
 API_URL = "http://localhost:8000"
 
